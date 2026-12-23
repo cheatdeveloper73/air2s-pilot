@@ -6,13 +6,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with: { lfs: true }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '8' }
       - run: |
           SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
           yes | JAVA_HOME=$JAVA_HOME_17_X64 $SM "ndk;22.0.7026061" "platforms;android-33" "build-tools;30.0.3" > /dev/null || true
-      - run: |
+      - env: { DJI_KEY: '${{ secrets.DJI_KEY }}' }
+        run: |
           chmod +x gradlew
+          printf '<resources>\n<string name="dji_key">%s</string>\n<string name="google_key">%s</string>\n</resources>\n' "${DJI_KEY:-none}" none > app/src/main/res/values/keys.xml
           ./gradlew --no-daemon :app:assembleDebug --stacktrace 2>&1 | tail -80
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: app/build/outputs/apk/debug/*.apk, retention-days: 5 }
